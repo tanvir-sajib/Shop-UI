@@ -1,5 +1,15 @@
 <?php
-// register.php - FIXED: removed rate limit dependency issues
+// register.php - FIXED: proper session start before config
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 86400,
+        'path'     => '/',
+        'secure'   => false,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
 require_once 'config.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -42,7 +52,6 @@ if (empty($errors)) {
         $ins = $db->prepare("INSERT INTO users (name, email, password, created_at) VALUES (?, ?, ?, NOW())");
         $ins->bind_param('sss', $name, $email, $hashed);
         if ($ins->execute()) {
-            $_SESSION['register_success'] = 'Account created successfully! Please login.';
             header('Location: authentication.php?registered=1'); exit;
         } else {
             $errors[] = 'Registration failed. Please try again.';
